@@ -1,0 +1,1678 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/multi-style-layer.js"></script>
+        <script src="js/leaflet-svg-shape-markers.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.wms.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/RPGCBunkersPrevious_14.js"></script>
+        <script src="data/RPGCGreensPrevious_15.js"></script>
+        <script src="data/RPGCBunkers2025_16.js"></script>
+        <script src="data/RPGCFairways_17.js"></script>
+        <script src="data/RPGCTees_18.js"></script>
+        <script src="data/RPGCGreens_19.js"></script>
+        <script src="data/RPGCLotCoverage_20.js"></script>
+        <script src="data/RPGCDrainageInternal_21.js"></script>
+        <script src="data/RPGCDrainageSubsoil_22.js"></script>
+        <script src="data/RPGCStormwaterExternal_23.js"></script>
+        <script src="data/RPGCDrainageInternalSIorJCN_24.js"></script>
+        <script src="data/RPGCElectricalDistribution_25.js"></script>
+        <script src="data/RPGCElectricalMSB_26.js"></script>
+        <script src="data/RPGCElectricalLighting_27.js"></script>
+        <script src="data/RPGCIrrigationTrunk_28.js"></script>
+        <script src="data/RPGCIrrigationDistribution_29.js"></script>
+        <script src="data/RPGCIrrigationHyd_30.js"></script>
+        <script src="data/RPGCIrrigationValve_31.js"></script>
+        <script src="data/RPGCIrrigationHead_32.js"></script>
+        <script src="data/RPGCExternalServices_33.js"></script>
+        <script src="data/RPGCInternalNonGolfServices_34.js"></script>
+        <script src="data/PotentialIssues_35.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-33.81566863108139,151.07399499788744],[-33.81050893898679,151.08372749766778]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_NSWHAI1943_0');
+        map.getPane('pane_NSWHAI1943_0').style.zIndex = 400;
+        var img_NSWHAI1943_0 = 'data/NSWHAI1943_0.png';
+        var img_bounds_NSWHAI1943_0 = [[-33.817624729531346,151.0707259597269],[-33.80414199639565,151.0814934202172]];
+        var layer_NSWHAI1943_0 = new L.imageOverlay(img_NSWHAI1943_0,
+                                              img_bounds_NSWHAI1943_0,
+                                              {pane: 'pane_NSWHAI1943_0'});
+        bounds_group.addLayer(layer_NSWHAI1943_0);
+        map.addLayer(layer_NSWHAI1943_0);
+        map.createPane('pane_NSWHAI1955_1');
+        map.getPane('pane_NSWHAI1955_1').style.zIndex = 401;
+        var img_NSWHAI1955_1 = 'data/NSWHAI1955_1.png';
+        var img_bounds_NSWHAI1955_1 = [[-33.817624729531346,151.0707259597269],[-33.80414199639565,151.0814934202172]];
+        var layer_NSWHAI1955_1 = new L.imageOverlay(img_NSWHAI1955_1,
+                                              img_bounds_NSWHAI1955_1,
+                                              {pane: 'pane_NSWHAI1955_1'});
+        bounds_group.addLayer(layer_NSWHAI1955_1);
+        map.addLayer(layer_NSWHAI1955_1);
+        map.createPane('pane_NSWHAI1965_2');
+        map.getPane('pane_NSWHAI1965_2').style.zIndex = 402;
+        var img_NSWHAI1965_2 = 'data/NSWHAI1965_2.png';
+        var img_bounds_NSWHAI1965_2 = [[-33.817624729531346,151.0707259597269],[-33.80414199639565,151.0814934202172]];
+        var layer_NSWHAI1965_2 = new L.imageOverlay(img_NSWHAI1965_2,
+                                              img_bounds_NSWHAI1965_2,
+                                              {pane: 'pane_NSWHAI1965_2'});
+        bounds_group.addLayer(layer_NSWHAI1965_2);
+        map.addLayer(layer_NSWHAI1965_2);
+        map.createPane('pane_NSWHAI1970_3');
+        map.getPane('pane_NSWHAI1970_3').style.zIndex = 403;
+        var img_NSWHAI1970_3 = 'data/NSWHAI1970_3.png';
+        var img_bounds_NSWHAI1970_3 = [[-33.817624729531346,151.0707259597269],[-33.80414199639565,151.0814934202172]];
+        var layer_NSWHAI1970_3 = new L.imageOverlay(img_NSWHAI1970_3,
+                                              img_bounds_NSWHAI1970_3,
+                                              {pane: 'pane_NSWHAI1970_3'});
+        bounds_group.addLayer(layer_NSWHAI1970_3);
+        map.addLayer(layer_NSWHAI1970_3);
+        map.createPane('pane_NSWHAI1971_4');
+        map.getPane('pane_NSWHAI1971_4').style.zIndex = 404;
+        var img_NSWHAI1971_4 = 'data/NSWHAI1971_4.png';
+        var img_bounds_NSWHAI1971_4 = [[-33.817624729531346,151.0707259597269],[-33.80414199639565,151.0814934202172]];
+        var layer_NSWHAI1971_4 = new L.imageOverlay(img_NSWHAI1971_4,
+                                              img_bounds_NSWHAI1971_4,
+                                              {pane: 'pane_NSWHAI1971_4'});
+        bounds_group.addLayer(layer_NSWHAI1971_4);
+        map.addLayer(layer_NSWHAI1971_4);
+        map.createPane('pane_NSWHAI1986_5');
+        map.getPane('pane_NSWHAI1986_5').style.zIndex = 405;
+        var img_NSWHAI1986_5 = 'data/NSWHAI1986_5.png';
+        var img_bounds_NSWHAI1986_5 = [[-33.817624729531346,151.0707259597269],[-33.80414199639565,151.0814934202172]];
+        var layer_NSWHAI1986_5 = new L.imageOverlay(img_NSWHAI1986_5,
+                                              img_bounds_NSWHAI1986_5,
+                                              {pane: 'pane_NSWHAI1986_5'});
+        bounds_group.addLayer(layer_NSWHAI1986_5);
+        map.addLayer(layer_NSWHAI1986_5);
+        map.createPane('pane_NSWHAI1991_6');
+        map.getPane('pane_NSWHAI1991_6').style.zIndex = 406;
+        var img_NSWHAI1991_6 = 'data/NSWHAI1991_6.png';
+        var img_bounds_NSWHAI1991_6 = [[-33.817624729531346,151.0707259597269],[-33.80414199639565,151.0814934202172]];
+        var layer_NSWHAI1991_6 = new L.imageOverlay(img_NSWHAI1991_6,
+                                              img_bounds_NSWHAI1991_6,
+                                              {pane: 'pane_NSWHAI1991_6'});
+        bounds_group.addLayer(layer_NSWHAI1991_6);
+        map.addLayer(layer_NSWHAI1991_6);
+        map.createPane('pane_NSWHAI1994_7');
+        map.getPane('pane_NSWHAI1994_7').style.zIndex = 407;
+        var img_NSWHAI1994_7 = 'data/NSWHAI1994_7.png';
+        var img_bounds_NSWHAI1994_7 = [[-33.817630409595466,151.07072269623808],[-33.80414047481643,151.08149735850688]];
+        var layer_NSWHAI1994_7 = new L.imageOverlay(img_NSWHAI1994_7,
+                                              img_bounds_NSWHAI1994_7,
+                                              {pane: 'pane_NSWHAI1994_7'});
+        bounds_group.addLayer(layer_NSWHAI1994_7);
+        map.addLayer(layer_NSWHAI1994_7);
+        map.createPane('pane_NSWHAI1996_8');
+        map.getPane('pane_NSWHAI1996_8').style.zIndex = 408;
+        var img_NSWHAI1996_8 = 'data/NSWHAI1996_8.png';
+        var img_bounds_NSWHAI1996_8 = [[-33.817624729531346,151.0707259597269],[-33.80414199639565,151.0814934202172]];
+        var layer_NSWHAI1996_8 = new L.imageOverlay(img_NSWHAI1996_8,
+                                              img_bounds_NSWHAI1996_8,
+                                              {pane: 'pane_NSWHAI1996_8'});
+        bounds_group.addLayer(layer_NSWHAI1996_8);
+        map.addLayer(layer_NSWHAI1996_8);
+        map.createPane('pane_NSWHAI2004_9');
+        map.getPane('pane_NSWHAI2004_9').style.zIndex = 409;
+        var img_NSWHAI2004_9 = 'data/NSWHAI2004_9.png';
+        var img_bounds_NSWHAI2004_9 = [[-33.817624729531346,151.0707259597269],[-33.80414199639565,151.0814934202172]];
+        var layer_NSWHAI2004_9 = new L.imageOverlay(img_NSWHAI2004_9,
+                                              img_bounds_NSWHAI2004_9,
+                                              {pane: 'pane_NSWHAI2004_9'});
+        bounds_group.addLayer(layer_NSWHAI2004_9);
+        map.addLayer(layer_NSWHAI2004_9);
+        map.createPane('pane_NSWHAI2005_10');
+        map.getPane('pane_NSWHAI2005_10').style.zIndex = 410;
+        var img_NSWHAI2005_10 = 'data/NSWHAI2005_10.png';
+        var img_bounds_NSWHAI2005_10 = [[-33.817624729531346,151.0707259597269],[-33.80414199639565,151.0814934202172]];
+        var layer_NSWHAI2005_10 = new L.imageOverlay(img_NSWHAI2005_10,
+                                              img_bounds_NSWHAI2005_10,
+                                              {pane: 'pane_NSWHAI2005_10'});
+        bounds_group.addLayer(layer_NSWHAI2005_10);
+        map.addLayer(layer_NSWHAI2005_10);
+        map.createPane('pane_NSWHAI202x_11');
+        map.getPane('pane_NSWHAI202x_11').style.zIndex = 411;
+        var img_NSWHAI202x_11 = 'data/NSWHAI202x_11.png';
+        var img_bounds_NSWHAI202x_11 = [[-33.81763434815306,151.0707211743233],[-33.80413721105966,151.081500638135]];
+        var layer_NSWHAI202x_11 = new L.imageOverlay(img_NSWHAI202x_11,
+                                              img_bounds_NSWHAI202x_11,
+                                              {pane: 'pane_NSWHAI202x_11'});
+        bounds_group.addLayer(layer_NSWHAI202x_11);
+        map.addLayer(layer_NSWHAI202x_11);
+        map.createPane('pane_HistoricalImagery202x_12');
+        map.getPane('pane_HistoricalImagery202x_12').style.zIndex = 412;
+        var layer_HistoricalImagery202x_12 = L.WMS.layer("https://maps.six.nsw.gov.au/arcgis/services/public/NSW_Imagery/MapServer/WMSServer", "0", {
+            pane: 'pane_HistoricalImagery202x_12',
+            format: 'image/jpeg',
+            uppercase: true,
+            transparent: true,
+            continuousWorld : true,
+            tiled: true,
+            info_format: 'text/html',
+            opacity: 1,
+            identify: false,
+            attribution: '',
+        });
+        map.addLayer(layer_HistoricalImagery202x_12);
+        map.createPane('pane_GoogleSatellite_13');
+        map.getPane('pane_GoogleSatellite_13').style.zIndex = 413;
+        var layer_GoogleSatellite_13 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleSatellite_13',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+        });
+        layer_GoogleSatellite_13;
+        map.addLayer(layer_GoogleSatellite_13);
+        function pop_RPGCBunkersPrevious_14(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCBunkersPrevious_14_0() {
+            return {
+                pane: 'pane_RPGCBunkersPrevious_14',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(13,249,35,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCBunkersPrevious_14');
+        map.getPane('pane_RPGCBunkersPrevious_14').style.zIndex = 414;
+        map.getPane('pane_RPGCBunkersPrevious_14').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCBunkersPrevious_14 = new L.geoJson(json_RPGCBunkersPrevious_14, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCBunkersPrevious_14',
+            layerName: 'layer_RPGCBunkersPrevious_14',
+            pane: 'pane_RPGCBunkersPrevious_14',
+            onEachFeature: pop_RPGCBunkersPrevious_14,
+            style: style_RPGCBunkersPrevious_14_0,
+        });
+        bounds_group.addLayer(layer_RPGCBunkersPrevious_14);
+        map.addLayer(layer_RPGCBunkersPrevious_14);
+        function pop_RPGCGreensPrevious_15(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCGreensPrevious_15_0() {
+            return {
+                pane: 'pane_RPGCGreensPrevious_15',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(232,113,141,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCGreensPrevious_15');
+        map.getPane('pane_RPGCGreensPrevious_15').style.zIndex = 415;
+        map.getPane('pane_RPGCGreensPrevious_15').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCGreensPrevious_15 = new L.geoJson(json_RPGCGreensPrevious_15, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCGreensPrevious_15',
+            layerName: 'layer_RPGCGreensPrevious_15',
+            pane: 'pane_RPGCGreensPrevious_15',
+            onEachFeature: pop_RPGCGreensPrevious_15,
+            style: style_RPGCGreensPrevious_15_0,
+        });
+        bounds_group.addLayer(layer_RPGCGreensPrevious_15);
+        map.addLayer(layer_RPGCGreensPrevious_15);
+        function pop_RPGCBunkers2025_16(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Hole'] !== null ? autolinker.link(String(feature.properties['Hole']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Area'] !== null ? autolinker.link(String(feature.properties['Area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Area (m2)'] !== null ? autolinker.link(String(feature.properties['Area (m2)']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCBunkers2025_16_0() {
+            return {
+                pane: 'pane_RPGCBunkers2025_16',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(246,230,193,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_RPGCBunkers2025_16');
+        map.getPane('pane_RPGCBunkers2025_16').style.zIndex = 416;
+        map.getPane('pane_RPGCBunkers2025_16').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCBunkers2025_16 = new L.geoJson(json_RPGCBunkers2025_16, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_RPGCBunkers2025_16',
+            layerName: 'layer_RPGCBunkers2025_16',
+            pane: 'pane_RPGCBunkers2025_16',
+            onEachFeature: pop_RPGCBunkers2025_16,
+            style: style_RPGCBunkers2025_16_0,
+        });
+        bounds_group.addLayer(layer_RPGCBunkers2025_16);
+        map.addLayer(layer_RPGCBunkers2025_16);
+        function pop_RPGCFairways_17(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Area'] !== null ? autolinker.link(String(feature.properties['Area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Hole'] !== null ? autolinker.link(String(feature.properties['Hole']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCFairways_17_0() {
+            return {
+                pane: 'pane_RPGCFairways_17',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(13,143,17,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_RPGCFairways_17');
+        map.getPane('pane_RPGCFairways_17').style.zIndex = 417;
+        map.getPane('pane_RPGCFairways_17').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCFairways_17 = new L.geoJson(json_RPGCFairways_17, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_RPGCFairways_17',
+            layerName: 'layer_RPGCFairways_17',
+            pane: 'pane_RPGCFairways_17',
+            onEachFeature: pop_RPGCFairways_17,
+            style: style_RPGCFairways_17_0,
+        });
+        bounds_group.addLayer(layer_RPGCFairways_17);
+        map.addLayer(layer_RPGCFairways_17);
+        function pop_RPGCTees_18(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Area'] !== null ? autolinker.link(String(feature.properties['Area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Hole'] !== null ? autolinker.link(String(feature.properties['Hole']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCTees_18_0() {
+            return {
+                pane: 'pane_RPGCTees_18',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(114,155,111,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_RPGCTees_18');
+        map.getPane('pane_RPGCTees_18').style.zIndex = 418;
+        map.getPane('pane_RPGCTees_18').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCTees_18 = new L.geoJson(json_RPGCTees_18, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_RPGCTees_18',
+            layerName: 'layer_RPGCTees_18',
+            pane: 'pane_RPGCTees_18',
+            onEachFeature: pop_RPGCTees_18,
+            style: style_RPGCTees_18_0,
+        });
+        bounds_group.addLayer(layer_RPGCTees_18);
+        map.addLayer(layer_RPGCTees_18);
+        function pop_RPGCGreens_19(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Area'] !== null ? autolinker.link(String(feature.properties['Area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Hole'] !== null ? autolinker.link(String(feature.properties['Hole']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        var pattern_RPGCGreens_19_0 = new L.StripePattern({
+            weight: 0.3,
+            spaceWeight: 2.0,
+            color: '#000000',
+            opacity: 1.0,
+            spaceOpacity: 0,
+            angle: 315
+        });
+        pattern_RPGCGreens_19_0.addTo(map);
+        function style_RPGCGreens_19_0() {
+            return {
+                pane: 'pane_RPGCGreens_19',
+                stroke: false,
+                fillOpacity: 1,
+                fillPattern: pattern_RPGCGreens_19_0,
+                interactive: false,
+            }
+        }
+        var pattern_RPGCGreens_19_1 = new L.StripePattern({
+            weight: 0.3,
+            spaceWeight: 2.0,
+            color: '#000000',
+            opacity: 1.0,
+            spaceOpacity: 0,
+            angle: 225
+        });
+        pattern_RPGCGreens_19_1.addTo(map);
+        function style_RPGCGreens_19_1() {
+            return {
+                pane: 'pane_RPGCGreens_19',
+                stroke: false,
+                fillOpacity: 1,
+                fillPattern: pattern_RPGCGreens_19_1,
+                interactive: false,
+            }
+        }
+        function style_RPGCGreens_19_2() {
+            return {
+                pane: 'pane_RPGCGreens_19',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_RPGCGreens_19');
+        map.getPane('pane_RPGCGreens_19').style.zIndex = 419;
+        map.getPane('pane_RPGCGreens_19').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCGreens_19 = new L.geoJson.multiStyle(json_RPGCGreens_19, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_RPGCGreens_19',
+            layerName: 'layer_RPGCGreens_19',
+            pane: 'pane_RPGCGreens_19',
+            onEachFeature: pop_RPGCGreens_19,
+            styles: [style_RPGCGreens_19_0,style_RPGCGreens_19_1,style_RPGCGreens_19_2,]
+        });
+        bounds_group.addLayer(layer_RPGCGreens_19);
+        map.addLayer(layer_RPGCGreens_19);
+        function pop_RPGCLotCoverage_20(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCLotCoverage_20_0() {
+            return {
+                pane: 'pane_RPGCLotCoverage_20',
+                opacity: 1,
+                color: 'rgba(255,40,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCLotCoverage_20');
+        map.getPane('pane_RPGCLotCoverage_20').style.zIndex = 420;
+        map.getPane('pane_RPGCLotCoverage_20').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCLotCoverage_20 = new L.geoJson(json_RPGCLotCoverage_20, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCLotCoverage_20',
+            layerName: 'layer_RPGCLotCoverage_20',
+            pane: 'pane_RPGCLotCoverage_20',
+            onEachFeature: pop_RPGCLotCoverage_20,
+            style: style_RPGCLotCoverage_20_0,
+        });
+        bounds_group.addLayer(layer_RPGCLotCoverage_20);
+        map.addLayer(layer_RPGCLotCoverage_20);
+        function pop_RPGCDrainageInternal_21(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Diameter'] !== null ? autolinker.link(String(feature.properties['Diameter']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Material'] !== null ? autolinker.link(String(feature.properties['Material']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCDrainageInternal_21_0() {
+            return {
+                pane: 'pane_RPGCDrainageInternal_21',
+                opacity: 1,
+                color: 'rgba(252,246,12,1.0)',
+                dashArray: '8.0,4.0,2.0,4.0,2.0,4.0',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCDrainageInternal_21');
+        map.getPane('pane_RPGCDrainageInternal_21').style.zIndex = 421;
+        map.getPane('pane_RPGCDrainageInternal_21').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCDrainageInternal_21 = new L.geoJson(json_RPGCDrainageInternal_21, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCDrainageInternal_21',
+            layerName: 'layer_RPGCDrainageInternal_21',
+            pane: 'pane_RPGCDrainageInternal_21',
+            onEachFeature: pop_RPGCDrainageInternal_21,
+            style: style_RPGCDrainageInternal_21_0,
+        });
+        bounds_group.addLayer(layer_RPGCDrainageInternal_21);
+        map.addLayer(layer_RPGCDrainageInternal_21);
+        function pop_RPGCDrainageSubsoil_22(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Diameter'] !== null ? autolinker.link(String(feature.properties['Diameter']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Material'] !== null ? autolinker.link(String(feature.properties['Material']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCDrainageSubsoil_22_0() {
+            return {
+                pane: 'pane_RPGCDrainageSubsoil_22',
+                opacity: 1,
+                color: 'rgba(252,246,12,1.0)',
+                dashArray: '2.0,4.0',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCDrainageSubsoil_22');
+        map.getPane('pane_RPGCDrainageSubsoil_22').style.zIndex = 422;
+        map.getPane('pane_RPGCDrainageSubsoil_22').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCDrainageSubsoil_22 = new L.geoJson(json_RPGCDrainageSubsoil_22, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCDrainageSubsoil_22',
+            layerName: 'layer_RPGCDrainageSubsoil_22',
+            pane: 'pane_RPGCDrainageSubsoil_22',
+            onEachFeature: pop_RPGCDrainageSubsoil_22,
+            style: style_RPGCDrainageSubsoil_22_0,
+        });
+        bounds_group.addLayer(layer_RPGCDrainageSubsoil_22);
+        map.addLayer(layer_RPGCDrainageSubsoil_22);
+        function pop_RPGCStormwaterExternal_23(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Diameter'] !== null ? autolinker.link(String(feature.properties['Diameter']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Material'] !== null ? autolinker.link(String(feature.properties['Material']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCStormwaterExternal_23_0() {
+            return {
+                pane: 'pane_RPGCStormwaterExternal_23',
+                opacity: 1,
+                color: 'rgba(241,10,23,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCStormwaterExternal_23');
+        map.getPane('pane_RPGCStormwaterExternal_23').style.zIndex = 423;
+        map.getPane('pane_RPGCStormwaterExternal_23').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCStormwaterExternal_23 = new L.geoJson(json_RPGCStormwaterExternal_23, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCStormwaterExternal_23',
+            layerName: 'layer_RPGCStormwaterExternal_23',
+            pane: 'pane_RPGCStormwaterExternal_23',
+            onEachFeature: pop_RPGCStormwaterExternal_23,
+            style: style_RPGCStormwaterExternal_23_0,
+        });
+        bounds_group.addLayer(layer_RPGCStormwaterExternal_23);
+        map.addLayer(layer_RPGCStormwaterExternal_23);
+        function pop_RPGCDrainageInternalSIorJCN_24(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['SI of JCN'] !== null ? autolinker.link(String(feature.properties['SI of JCN']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCDrainageInternalSIorJCN_24_0() {
+            return {
+                pane: 'pane_RPGCDrainageInternalSIorJCN_24',
+                radius: 3.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,246,12,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCDrainageInternalSIorJCN_24');
+        map.getPane('pane_RPGCDrainageInternalSIorJCN_24').style.zIndex = 424;
+        map.getPane('pane_RPGCDrainageInternalSIorJCN_24').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCDrainageInternalSIorJCN_24 = new L.geoJson(json_RPGCDrainageInternalSIorJCN_24, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCDrainageInternalSIorJCN_24',
+            layerName: 'layer_RPGCDrainageInternalSIorJCN_24',
+            pane: 'pane_RPGCDrainageInternalSIorJCN_24',
+            onEachFeature: pop_RPGCDrainageInternalSIorJCN_24,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_RPGCDrainageInternalSIorJCN_24_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_RPGCDrainageInternalSIorJCN_24);
+        map.addLayer(layer_RPGCDrainageInternalSIorJCN_24);
+        function pop_RPGCElectricalDistribution_25(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Size'] !== null ? autolinker.link(String(feature.properties['Size']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Material'] !== null ? autolinker.link(String(feature.properties['Material']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Type'] !== null ? autolinker.link(String(feature.properties['Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCElectricalDistribution_25_0() {
+            return {
+                pane: 'pane_RPGCElectricalDistribution_25',
+                opacity: 1,
+                color: 'rgba(229,182,54,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCElectricalDistribution_25');
+        map.getPane('pane_RPGCElectricalDistribution_25').style.zIndex = 425;
+        map.getPane('pane_RPGCElectricalDistribution_25').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCElectricalDistribution_25 = new L.geoJson(json_RPGCElectricalDistribution_25, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCElectricalDistribution_25',
+            layerName: 'layer_RPGCElectricalDistribution_25',
+            pane: 'pane_RPGCElectricalDistribution_25',
+            onEachFeature: pop_RPGCElectricalDistribution_25,
+            style: style_RPGCElectricalDistribution_25_0,
+        });
+        bounds_group.addLayer(layer_RPGCElectricalDistribution_25);
+        map.addLayer(layer_RPGCElectricalDistribution_25);
+        function pop_RPGCElectricalMSB_26(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCElectricalMSB_26_0() {
+            return {
+                pane: 'pane_RPGCElectricalMSB_26',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(125,139,143,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCElectricalMSB_26');
+        map.getPane('pane_RPGCElectricalMSB_26').style.zIndex = 426;
+        map.getPane('pane_RPGCElectricalMSB_26').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCElectricalMSB_26 = new L.geoJson(json_RPGCElectricalMSB_26, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCElectricalMSB_26',
+            layerName: 'layer_RPGCElectricalMSB_26',
+            pane: 'pane_RPGCElectricalMSB_26',
+            onEachFeature: pop_RPGCElectricalMSB_26,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_RPGCElectricalMSB_26_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_RPGCElectricalMSB_26);
+        map.addLayer(layer_RPGCElectricalMSB_26);
+        function pop_RPGCElectricalLighting_27(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Brand'] !== null ? autolinker.link(String(feature.properties['Brand']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCElectricalLighting_27_0() {
+            return {
+                pane: 'pane_RPGCElectricalLighting_27',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(190,178,151,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCElectricalLighting_27');
+        map.getPane('pane_RPGCElectricalLighting_27').style.zIndex = 427;
+        map.getPane('pane_RPGCElectricalLighting_27').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCElectricalLighting_27 = new L.geoJson(json_RPGCElectricalLighting_27, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCElectricalLighting_27',
+            layerName: 'layer_RPGCElectricalLighting_27',
+            pane: 'pane_RPGCElectricalLighting_27',
+            onEachFeature: pop_RPGCElectricalLighting_27,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_RPGCElectricalLighting_27_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_RPGCElectricalLighting_27);
+        map.addLayer(layer_RPGCElectricalLighting_27);
+        function pop_RPGCIrrigationTrunk_28(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Diameter'] !== null ? autolinker.link(String(feature.properties['Diameter']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Material'] !== null ? autolinker.link(String(feature.properties['Material']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Type'] !== null ? autolinker.link(String(feature.properties['Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCIrrigationTrunk_28_0() {
+            return {
+                pane: 'pane_RPGCIrrigationTrunk_28',
+                opacity: 1,
+                color: 'rgba(11,245,240,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCIrrigationTrunk_28');
+        map.getPane('pane_RPGCIrrigationTrunk_28').style.zIndex = 428;
+        map.getPane('pane_RPGCIrrigationTrunk_28').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCIrrigationTrunk_28 = new L.geoJson(json_RPGCIrrigationTrunk_28, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCIrrigationTrunk_28',
+            layerName: 'layer_RPGCIrrigationTrunk_28',
+            pane: 'pane_RPGCIrrigationTrunk_28',
+            onEachFeature: pop_RPGCIrrigationTrunk_28,
+            style: style_RPGCIrrigationTrunk_28_0,
+        });
+        bounds_group.addLayer(layer_RPGCIrrigationTrunk_28);
+        map.addLayer(layer_RPGCIrrigationTrunk_28);
+        function pop_RPGCIrrigationDistribution_29(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Diameter'] !== null ? autolinker.link(String(feature.properties['Diameter']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Material'] !== null ? autolinker.link(String(feature.properties['Material']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Type'] !== null ? autolinker.link(String(feature.properties['Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCIrrigationDistribution_29_0() {
+            return {
+                pane: 'pane_RPGCIrrigationDistribution_29',
+                opacity: 1,
+                color: 'rgba(13,249,247,1.0)',
+                dashArray: '4.0,2.0',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCIrrigationDistribution_29');
+        map.getPane('pane_RPGCIrrigationDistribution_29').style.zIndex = 429;
+        map.getPane('pane_RPGCIrrigationDistribution_29').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCIrrigationDistribution_29 = new L.geoJson(json_RPGCIrrigationDistribution_29, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCIrrigationDistribution_29',
+            layerName: 'layer_RPGCIrrigationDistribution_29',
+            pane: 'pane_RPGCIrrigationDistribution_29',
+            onEachFeature: pop_RPGCIrrigationDistribution_29,
+            style: style_RPGCIrrigationDistribution_29_0,
+        });
+        bounds_group.addLayer(layer_RPGCIrrigationDistribution_29);
+        map.addLayer(layer_RPGCIrrigationDistribution_29);
+        function pop_RPGCIrrigationHyd_30(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Hole'] !== null ? autolinker.link(String(feature.properties['Hole']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Type'] !== null ? autolinker.link(String(feature.properties['Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Brand'] !== null ? autolinker.link(String(feature.properties['Brand']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCIrrigationHyd_30_0() {
+            return {
+                pane: 'pane_RPGCIrrigationHyd_30',
+                shape: 'triangle',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(16,246,10,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCIrrigationHyd_30');
+        map.getPane('pane_RPGCIrrigationHyd_30').style.zIndex = 430;
+        map.getPane('pane_RPGCIrrigationHyd_30').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCIrrigationHyd_30 = new L.geoJson(json_RPGCIrrigationHyd_30, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCIrrigationHyd_30',
+            layerName: 'layer_RPGCIrrigationHyd_30',
+            pane: 'pane_RPGCIrrigationHyd_30',
+            onEachFeature: pop_RPGCIrrigationHyd_30,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.shapeMarker(latlng, style_RPGCIrrigationHyd_30_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_RPGCIrrigationHyd_30);
+        map.addLayer(layer_RPGCIrrigationHyd_30);
+        function pop_RPGCIrrigationValve_31(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Hole'] !== null ? autolinker.link(String(feature.properties['Hole']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Type'] !== null ? autolinker.link(String(feature.properties['Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Brand'] !== null ? autolinker.link(String(feature.properties['Brand']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCIrrigationValve_31_0() {
+            return {
+                pane: 'pane_RPGCIrrigationValve_31',
+                radius: 7.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(14,232,245,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCIrrigationValve_31');
+        map.getPane('pane_RPGCIrrigationValve_31').style.zIndex = 431;
+        map.getPane('pane_RPGCIrrigationValve_31').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCIrrigationValve_31 = new L.geoJson(json_RPGCIrrigationValve_31, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCIrrigationValve_31',
+            layerName: 'layer_RPGCIrrigationValve_31',
+            pane: 'pane_RPGCIrrigationValve_31',
+            onEachFeature: pop_RPGCIrrigationValve_31,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.shapeMarker(latlng, style_RPGCIrrigationValve_31_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_RPGCIrrigationValve_31);
+        map.addLayer(layer_RPGCIrrigationValve_31);
+        function pop_RPGCIrrigationHead_32(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Hole'] !== null ? autolinker.link(String(feature.properties['Hole']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Type'] !== null ? autolinker.link(String(feature.properties['Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Brand'] !== null ? autolinker.link(String(feature.properties['Brand']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Comment'] !== null ? autolinker.link(String(feature.properties['Comment']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCIrrigationHead_32_0() {
+            return {
+                pane: 'pane_RPGCIrrigationHead_32',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(36,204,236,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RPGCIrrigationHead_32');
+        map.getPane('pane_RPGCIrrigationHead_32').style.zIndex = 432;
+        map.getPane('pane_RPGCIrrigationHead_32').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCIrrigationHead_32 = new L.geoJson(json_RPGCIrrigationHead_32, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RPGCIrrigationHead_32',
+            layerName: 'layer_RPGCIrrigationHead_32',
+            pane: 'pane_RPGCIrrigationHead_32',
+            onEachFeature: pop_RPGCIrrigationHead_32,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_RPGCIrrigationHead_32_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_RPGCIrrigationHead_32);
+        map.addLayer(layer_RPGCIrrigationHead_32);
+        function pop_RPGCExternalServices_33(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Size'] !== null ? autolinker.link(String(feature.properties['Size']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Easement'] !== null ? autolinker.link(String(feature.properties['Easement']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Owner'] !== null ? autolinker.link(String(feature.properties['Owner']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCExternalServices_33_0() {
+            return {
+                pane: 'pane_RPGCExternalServices_33',
+                opacity: 1,
+                color: 'rgba(164,113,88,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_RPGCExternalServices_33');
+        map.getPane('pane_RPGCExternalServices_33').style.zIndex = 433;
+        map.getPane('pane_RPGCExternalServices_33').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCExternalServices_33 = new L.geoJson(json_RPGCExternalServices_33, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_RPGCExternalServices_33',
+            layerName: 'layer_RPGCExternalServices_33',
+            pane: 'pane_RPGCExternalServices_33',
+            onEachFeature: pop_RPGCExternalServices_33,
+            style: style_RPGCExternalServices_33_0,
+        });
+        bounds_group.addLayer(layer_RPGCExternalServices_33);
+        map.addLayer(layer_RPGCExternalServices_33);
+        function pop_RPGCInternalNonGolfServices_34(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Year'] !== null ? autolinker.link(String(feature.properties['Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Size'] !== null ? autolinker.link(String(feature.properties['Size']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Easement'] !== null ? autolinker.link(String(feature.properties['Easement']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Owner'] !== null ? autolinker.link(String(feature.properties['Owner']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RPGCInternalNonGolfServices_34_0() {
+            return {
+                pane: 'pane_RPGCInternalNonGolfServices_34',
+                opacity: 1,
+                color: 'rgba(231,113,72,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_RPGCInternalNonGolfServices_34');
+        map.getPane('pane_RPGCInternalNonGolfServices_34').style.zIndex = 434;
+        map.getPane('pane_RPGCInternalNonGolfServices_34').style['mix-blend-mode'] = 'normal';
+        var layer_RPGCInternalNonGolfServices_34 = new L.geoJson(json_RPGCInternalNonGolfServices_34, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_RPGCInternalNonGolfServices_34',
+            layerName: 'layer_RPGCInternalNonGolfServices_34',
+            pane: 'pane_RPGCInternalNonGolfServices_34',
+            onEachFeature: pop_RPGCInternalNonGolfServices_34,
+            style: style_RPGCInternalNonGolfServices_34_0,
+        });
+        bounds_group.addLayer(layer_RPGCInternalNonGolfServices_34);
+        map.addLayer(layer_RPGCInternalNonGolfServices_34);
+        function pop_PotentialIssues_35(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Ref Year'] !== null ? autolinker.link(String(feature.properties['Ref Year']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PotentialIssues_35_0() {
+            return {
+                pane: 'pane_PotentialIssues_35',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(231,113,72,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PotentialIssues_35');
+        map.getPane('pane_PotentialIssues_35').style.zIndex = 435;
+        map.getPane('pane_PotentialIssues_35').style['mix-blend-mode'] = 'normal';
+        var layer_PotentialIssues_35 = new L.geoJson(json_PotentialIssues_35, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PotentialIssues_35',
+            layerName: 'layer_PotentialIssues_35',
+            pane: 'pane_PotentialIssues_35',
+            onEachFeature: pop_PotentialIssues_35,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_PotentialIssues_35_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_PotentialIssues_35);
+        map.addLayer(layer_PotentialIssues_35);
+        var overlaysTree = [
+            {label: '<img src="legend/PotentialIssues_35.png" /> Potential Issues', layer: layer_PotentialIssues_35},
+            {label: '<img src="legend/RPGCInternalNonGolfServices_34.png" /> RPGC Internal (Non-Golf) Services', layer: layer_RPGCInternalNonGolfServices_34},
+            {label: '<img src="legend/RPGCExternalServices_33.png" /> RPGC External Services', layer: layer_RPGCExternalServices_33},
+        {label: '<b>Irrigation</b>',  selectAllCheckbox: true, children: [
+            {label: '<img src="legend/RPGCIrrigationHead_32.png" /> RPGC Irrigation (Head)', layer: layer_RPGCIrrigationHead_32},
+            {label: '<img src="legend/RPGCIrrigationValve_31.png" /> RPGC Irrigation (Valve)', layer: layer_RPGCIrrigationValve_31},
+            {label: '<img src="legend/RPGCIrrigationHyd_30.png" /> RPGC Irrigation (Hyd)', layer: layer_RPGCIrrigationHyd_30},
+            {label: '<img src="legend/RPGCIrrigationDistribution_29.png" /> RPGC Irrigation (Distribution)', layer: layer_RPGCIrrigationDistribution_29},
+            {label: '<img src="legend/RPGCIrrigationTrunk_28.png" /> RPGC Irrigation (Trunk)', layer: layer_RPGCIrrigationTrunk_28},]},
+        {label: '<b>Electrical</b>',  selectAllCheckbox: true, children: [
+            {label: '<img src="legend/RPGCElectricalLighting_27.png" /> RPGC Electrical (Lighting)', layer: layer_RPGCElectricalLighting_27},
+            {label: '<img src="legend/RPGCElectricalMSB_26.png" /> RPGC Electrical (MSB)', layer: layer_RPGCElectricalMSB_26},
+            {label: '<img src="legend/RPGCElectricalDistribution_25.png" /> RPGC Electrical (Distribution)', layer: layer_RPGCElectricalDistribution_25},]},
+        {label: '<b>Drainage</b>',  selectAllCheckbox: true, children: [
+            {label: '<img src="legend/RPGCDrainageInternalSIorJCN_24.png" /> RPGC Drainage (Internal SI or JCN)', layer: layer_RPGCDrainageInternalSIorJCN_24},
+            {label: '<img src="legend/RPGCStormwaterExternal_23.png" /> RPGC Stormwater (External)', layer: layer_RPGCStormwaterExternal_23},
+            {label: '<img src="legend/RPGCDrainageSubsoil_22.png" /> RPGC Drainage Subsoil', layer: layer_RPGCDrainageSubsoil_22},
+            {label: '<img src="legend/RPGCDrainageInternal_21.png" /> RPGC Drainage (Internal)', layer: layer_RPGCDrainageInternal_21},]},
+            {label: '<img src="legend/RPGCLotCoverage_20.png" /> RPGC Lot Coverage', layer: layer_RPGCLotCoverage_20},
+        {label: '<b>GTFB</b>',  selectAllCheckbox: true, children: [
+            {label: '<img src="legend/RPGCGreens_19.png" /> RPGC Greens', layer: layer_RPGCGreens_19},
+            {label: '<img src="legend/RPGCTees_18.png" /> RPGC Tees', layer: layer_RPGCTees_18},
+            {label: '<img src="legend/RPGCFairways_17.png" /> RPGC Fairways', layer: layer_RPGCFairways_17},
+            {label: '<img src="legend/RPGCBunkers2025_16.png" /> RPGC Bunkers (2025)', layer: layer_RPGCBunkers2025_16},
+            {label: '<img src="legend/RPGCGreensPrevious_15.png" /> RPGC Greens (Previous)', layer: layer_RPGCGreensPrevious_15},
+            {label: '<img src="legend/RPGCBunkersPrevious_14.png" /> RPGC Bunkers (Previous)', layer: layer_RPGCBunkersPrevious_14},]},
+            {label: "Google Satellite", layer: layer_GoogleSatellite_13},
+            {label: "HistoricalImagery202x", layer: layer_HistoricalImagery202x_12},
+        {label: '<b>Historic Aerials</b>',  selectAllCheckbox: true, children: [
+            {label: "NSW HAI 202x", layer: layer_NSWHAI202x_11},
+            {label: "NSW HAI 2005", layer: layer_NSWHAI2005_10},
+            {label: "NSW HAI 2004", layer: layer_NSWHAI2004_9},
+            {label: "NSW HAI 1996", layer: layer_NSWHAI1996_8},
+            {label: "NSW HAI 1994", layer: layer_NSWHAI1994_7},
+            {label: "NSW HAI 1991", layer: layer_NSWHAI1991_6},
+            {label: "NSW HAI 1986", layer: layer_NSWHAI1986_5},
+            {label: "NSW HAI 1971", layer: layer_NSWHAI1971_4},
+            {label: "NSW HAI 1970", layer: layer_NSWHAI1970_3},
+            {label: "NSW HAI 1965", layer: layer_NSWHAI1965_2},
+            {label: "NSW HAI 1955", layer: layer_NSWHAI1955_1},
+            {label: "NSW HAI 1943", layer: layer_NSWHAI1943_0},]},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: false, 
+        });
+        lay.addTo(map);
+		document.addEventListener("DOMContentLoaded", function() {
+            // set new Layers List height which considers toggle icon
+            function newLayersListHeight() {
+                var layerScrollbarElement = document.querySelector('.leaflet-control-layers-scrollbar');
+                if (layerScrollbarElement) {
+                    var layersListElement = document.querySelector('.leaflet-control-layers-list');
+                    var originalHeight = layersListElement.style.height 
+                        || window.getComputedStyle(layersListElement).height;
+                    var newHeight = parseFloat(originalHeight) - 50;
+                    layersListElement.style.height = newHeight + 'px';
+                }
+            }
+            var isLayersListExpanded = true;
+            var controlLayersElement = document.querySelector('.leaflet-control-layers');
+            var toggleLayerControl = document.querySelector('.leaflet-control-layers-toggle');
+            // toggle Collapsed/Expanded and apply new Layers List height
+            toggleLayerControl.addEventListener('click', function() {
+                if (isLayersListExpanded) {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                } else {
+                    controlLayersElement.classList.add('leaflet-control-layers-expanded');
+                }
+                isLayersListExpanded = !isLayersListExpanded;
+                newLayersListHeight()
+            });	
+			// apply new Layers List height if toggle layerstree
+			if (controlLayersElement) {
+				controlLayersElement.addEventListener('click', function(event) {
+					var toggleLayerHeaderPointer = event.target.closest('.leaflet-layerstree-header-pointer span');
+					if (toggleLayerHeaderPointer) {
+						newLayersListHeight();
+					}
+				});
+			}
+            // Collapsed/Expanded at Start to apply new height
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            // Collapsed touch/small screen
+            var isSmallScreen = window.innerWidth < 650;
+            if (isSmallScreen) {
+                setTimeout(function() {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                    isLayersListExpanded = !isLayersListExpanded;
+                }, 500);
+            }  
+        });       
+        setBounds();
+        var i = 0;
+        layer_RPGCBunkers2025_16.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['id'] !== null?String('<div style="color: #323232; font-size: 10pt; font-family: \'Open Sans\', sans-serif;">' + layer.feature.properties['id']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_RPGCBunkers2025_16'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        var i = 0;
+        layer_RPGCFairways_17.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['Hole'] !== null?String('<div style="color: #323232; font-size: 10pt; font-family: \'Open Sans\', sans-serif;">' + layer.feature.properties['Hole']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_RPGCFairways_17'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        var i = 0;
+        layer_RPGCGreens_19.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['Hole'] !== null?String('<div style="color: #000000; font-size: 10pt; font-family: \'Open Sans\', sans-serif;">' + layer.feature.properties['Hole']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_RPGCGreens_19'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        L.ImageOverlay.include({
+            getBounds: function () {
+                return this._bounds;
+            }
+        });
+        resetLabels([layer_RPGCBunkers2025_16,layer_RPGCFairways_17,layer_RPGCGreens_19]);
+        map.on("zoomend", function(){
+            resetLabels([layer_RPGCBunkers2025_16,layer_RPGCFairways_17,layer_RPGCGreens_19]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_RPGCBunkers2025_16,layer_RPGCFairways_17,layer_RPGCGreens_19]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_RPGCBunkers2025_16,layer_RPGCFairways_17,layer_RPGCGreens_19]);
+        });
+        </script>        
+    </body>
+</html>
